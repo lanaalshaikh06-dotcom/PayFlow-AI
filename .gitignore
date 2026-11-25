@@ -1,0 +1,25 @@
+
+# Node dependencies
+**/node_modules/
+
+# Build output
+**/dist/
+**/.vite/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test output
+**/coverage/
+**/playwright-report/
+**/test-results/
+
+# Operating system
+.DS_Store
+Thumbs.db
