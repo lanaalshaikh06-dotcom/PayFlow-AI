@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -39,6 +39,20 @@ class RagSettings(BaseSettings):
     embedding_dimension: Optional[int] = Field(
         default=None, alias="EMBEDDING_DIMENSION", gt=0
     )
+
+    @field_validator("embedding_dimension", mode="before")
+    @classmethod
+    def _parse_optional_embedding_dimension(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("EMBEDDING_DIMENSION must be a positive integer.")
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None
+            return stripped
+        return value
 
     kb_dir: Path = BACKEND_DIR / "kb"
     docs_spec_path: Path = REPO_ROOT / "docs" / "business_specification.md"

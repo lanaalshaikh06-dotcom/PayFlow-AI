@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
+from typing import Sequence
 
 from app.rag.cleaner import detect_language
 from app.rag.loader import _contains_markdown_table, load_markdown_document
@@ -11,6 +12,52 @@ from app.rag.models import DocumentChunk, MarkdownSection, ParsedMarkdownDocumen
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
 _TABLE_LINE_RE = re.compile(r"^\s*\|.*\|\s*$")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?؟])\s+")
+_POLICY_TAG_RE = re.compile(r"\[([A-Za-z][A-Za-z0-9_-]*)(?:\s+(v\d+(?:\.\d+)*))?\]")
+
+
+def extract_policy_metadata(
+    section_title: str,
+    heading_path: Sequence[str] | tuple[str, ...] | list[str] = (),
+) -> tuple[str | None, str | None]:
+    """Extract optional bracketed policy ID and version (e.g. [POL-FEES-2], [POL-FEES v1.0])."""
+    policy_id: str | None = None
+    policy_version: str | None = None
+
+    title_match = _POLICY_TAG_RE.search(section_title or "")
+    if title_match:
+        policy_id = title_match.group(1)
+        if title_match.group(2):
+            policy_version = title_match.group(2)
+
+    for heading in reversed(list(heading_path)):
+        match = _POLICY_TAG_RE.search(heading)
+        if not match:
+            continue
+        if policy_id is None:
+            policy_id = match.group(1)
+        if policy_version is None and match.group(2):
+            policy_version = match.group(2)
+        if policy_id is not None and policy_version is not None:
+            break
+
+    return policy_id, policy_version
+
+
+def build_section_key(
+    source_path: str,
+    knowledge_category: str,
+    section_number: str,
+    section_title: str,
+    policy_id: str | None = None,
+) -> str:
+    """Build a stable logical key identifying a section across policy text/version updates."""
+    norm_source = (source_path or "").strip()
+    norm_cat = (knowledge_category or "").strip()
+    if policy_id:
+        return f"{norm_source}::{norm_cat}::pol:{policy_id}"
+    norm_title = " ".join((section_title or "").split())
+    norm_num = (section_number or "0").strip()
+    return f"{norm_source}::{norm_cat}::s{norm_num}::{norm_title}"
 
 
 def _split_into_atomic_blocks(text: str) -> list[str]:
@@ -154,6 +201,17 @@ def chunk_section(
         grouped_bodies.append("\n\n".join(current_blocks))
 
     context_prefix = _format_context_prefix(section)
+    policy_id, policy_version = extract_policy_metadata(
+        section.section_title,
+        section.heading_path,
+    )
+    section_key = build_section_key(
+        source_path=section.source_path,
+        knowledge_category=section.knowledge_category,
+        section_number=section.section_number,
+        section_title=section.section_title,
+        policy_id=policy_id,
+    )
     total = len(grouped_bodies)
     chunks: list[DocumentChunk] = []
 
@@ -176,6 +234,9 @@ def chunk_section(
                     "knowledge_category": section.knowledge_category,
                     "section_number": section.section_number,
                     "section_title": section.section_title,
+                    "section_key": section_key,
+                    "policy_id": policy_id,
+                    "policy_version": policy_version,
                     "heading_level": section.heading_level,
                     "heading_path": list(section.heading_path),
                     "language": chunk_lang,
