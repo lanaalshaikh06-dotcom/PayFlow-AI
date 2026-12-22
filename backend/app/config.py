@@ -25,6 +25,9 @@ class RagSettings(BaseSettings):
     gemini_embedding_model: str = Field(
         default="gemini-embedding-2", alias="GEMINI_EMBEDDING_MODEL"
     )
+    embedding_query_task: str = Field(
+        default="search result", alias="GEMINI_EMBEDDING_QUERY_TASK"
+    )
     embedding_batch_size: int = Field(default=32, alias="EMBEDDING_BATCH_SIZE", ge=1)
     embedding_timeout_seconds: float = Field(
         default=30.0, alias="EMBEDDING_TIMEOUT_SECONDS", gt=0.0
@@ -34,7 +37,7 @@ class RagSettings(BaseSettings):
         default=1.0, alias="EMBEDDING_RETRY_BASE_DELAY", ge=0.0
     )
     embedding_dimension: Optional[int] = Field(
-        default=None, alias="EMBEDDING_DIMENSION"
+        default=None, alias="EMBEDDING_DIMENSION", gt=0
     )
 
     kb_dir: Path = BACKEND_DIR / "kb"

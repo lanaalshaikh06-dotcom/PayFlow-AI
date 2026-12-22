@@ -6,6 +6,8 @@ from app.rag.chunker import (
 )
 from app.rag.cleaner import clean_markdown_text, detect_language
 from app.rag.embeddings import (
+    DEFAULT_GEMINI_QUERY_TASK,
+    GEMINI_FORMAT_MODE,
     BaseEmbeddingProvider,
     EmbeddingAPIError,
     EmbeddingConfigurationError,
@@ -13,6 +15,8 @@ from app.rag.embeddings import (
     EmbeddingValidationError,
     GeminiEmbeddingProvider,
     MockEmbeddingProvider,
+    format_document_for_gemini,
+    format_query_for_gemini,
     l2_normalize_vectors,
 )
 from app.rag.kb_loader import load_payflow_kb_chunks
@@ -35,12 +39,14 @@ from app.rag.vector_store import (
 
 __all__ = [
     "BaseEmbeddingProvider",
+    "DEFAULT_GEMINI_QUERY_TASK",
     "DocumentChunk",
     "EmbeddingAPIError",
     "EmbeddingConfigurationError",
     "EmbeddingError",
     "EmbeddingValidationError",
     "FaissVectorStore",
+    "GEMINI_FORMAT_MODE",
     "GeminiEmbeddingProvider",
     "IncompatibleIndexError",
     "IndexUpsertSummary",
@@ -57,6 +63,8 @@ __all__ = [
     "classify_knowledge_category",
     "clean_markdown_text",
     "detect_language",
+    "format_document_for_gemini",
+    "format_query_for_gemini",
     "ingest_markdown_file",
     "l2_normalize_vectors",
     "load_markdown_document",

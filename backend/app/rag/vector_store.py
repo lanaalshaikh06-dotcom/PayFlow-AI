@@ -173,12 +173,14 @@ class FaissVectorStore:
         provider_name: str,
         model_id: str,
         dimension: int | None = None,
+        embedding_config: dict[str, Any] | None = None,
     ) -> None:
         if not self.meta:
             return
         stored_provider = self.meta.get("embedding_provider")
         stored_model = self.meta.get("model_id")
         stored_dim = self.meta.get("dimensions")
+        stored_config = self.meta.get("embedding_config")
 
         if stored_provider != provider_name or stored_model != model_id:
             raise IncompatibleIndexError(
@@ -187,6 +189,10 @@ class FaissVectorStore:
         if dimension is not None and stored_dim != dimension:
             raise IncompatibleIndexError(
                 f"Stored index dimension is {stored_dim} but got {dimension}. Explicit rebuild required."
+            )
+        if embedding_config is not None and stored_config != embedding_config:
+            raise IncompatibleIndexError(
+                "Stored index embedding formatting configuration does not match current provider configuration. Explicit rebuild required."
             )
 
     def save(self) -> None:
@@ -235,6 +241,8 @@ class FaissVectorStore:
             self._check_provider_compatibility(
                 provider_name=embedding_provider.provider_name,
                 model_id=embedding_provider.model_id,
+                dimension=embedding_provider.get_configured_dimension(),
+                embedding_config=embedding_provider.get_formatting_config(),
             )
 
         new_chunks: list[DocumentChunk] = []
@@ -255,7 +263,11 @@ class FaissVectorStore:
                 total_indexed=len(self.chunks_by_id),
             )
 
-        vectors = embedding_provider.embed_documents([c.text for c in new_chunks])
+        titles = [c.metadata.get("section_title") for c in new_chunks]
+        vectors = embedding_provider.embed_documents(
+            [c.text for c in new_chunks],
+            titles=titles,
+        )
         expected_dim = int(self.index.d) if self.index is not None else int(vectors.shape[1])
         normalized = l2_normalize_vectors(vectors, expected_dimension=expected_dim)
 
@@ -264,6 +276,7 @@ class FaissVectorStore:
                 provider_name=embedding_provider.provider_name,
                 model_id=embedding_provider.model_id,
                 dimension=int(normalized.shape[1]),
+                embedding_config=embedding_provider.get_formatting_config(),
             )
         else:
             self.index = faiss.IndexFlatIP(expected_dim)
@@ -273,6 +286,7 @@ class FaissVectorStore:
                 "model_id": embedding_provider.model_id,
                 "dimensions": expected_dim,
                 "indexed_chunk_count": 0,
+                "embedding_config": embedding_provider.get_formatting_config(),
             }
 
         start_fid = int(self.index.ntotal)
@@ -335,7 +349,8 @@ class FaissVectorStore:
         self._check_provider_compatibility(
             provider_name=embedding_provider.provider_name,
             model_id=embedding_provider.model_id,
-            dimension=getattr(embedding_provider, "dimension", None),
+            dimension=embedding_provider.get_configured_dimension(),
+            embedding_config=embedding_provider.get_formatting_config(),
         )
         query_vec = embedding_provider.embed_query(query)
         if query_vec.ndim != 1:
