@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from app.rag.cleaner import clean_markdown_text, detect_language
+from app.rag.cleaner import clean_markdown_text, detect_chunk_language
 from app.rag.models import (
     KnowledgeCategory,
     MarkdownSection,
@@ -88,7 +88,6 @@ def load_markdown_document(
         cleaned_body = clean_markdown_text(raw_body)
         if not cleaned_body:
             return
-        title_for_lang = f"{current_sec_title}\n{cleaned_body}"
         sections.append(
             MarkdownSection(
                 doc_title=doc_title or current_sec_title,
@@ -99,7 +98,7 @@ def load_markdown_document(
                 heading_level=current_level,
                 heading_path=current_heading_path,
                 knowledge_category=category_classifier(current_sec_num),
-                language=detect_language(title_for_lang),
+                language=detect_chunk_language(cleaned_body, current_sec_title),
                 raw_content=raw_body,
                 cleaned_content=cleaned_body,
                 has_table=_contains_markdown_table(cleaned_body),

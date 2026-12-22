@@ -121,6 +121,8 @@ def _live_gemini_tests_enabled() -> bool:
 class TestRagEmbeddingsAndFaiss(unittest.TestCase):
     def test_bilingual_kb_loads_en_ar_and_separates_policies(self) -> None:
         chunks = load_payflow_kb_chunks()
+        sources = {c.metadata["source_filename"] for c in chunks}
+        self.assertEqual(sources, {"policies_en.md", "policies_ar.md"})
         en_policy = [
             c for c in chunks if c.metadata["source_filename"] == "policies_en.md"
         ]
@@ -137,9 +139,7 @@ class TestRagEmbeddingsAndFaiss(unittest.TestCase):
             all(c.metadata["knowledge_category"] == "business_policy" for c in ar_policy)
         )
         self.assertTrue(all(c.metadata["language"] == "en" for c in en_policy))
-        self.assertTrue(
-            all(c.metadata["language"] in {"ar", "mixed"} for c in ar_policy)
-        )
+        self.assertTrue(all(c.metadata["language"] == "ar" for c in ar_policy))
 
     def test_vector_normalization_and_validation(self) -> None:
         raw = np.array([[3.0, 4.0], [0.0, 5.0]], dtype=np.float32)

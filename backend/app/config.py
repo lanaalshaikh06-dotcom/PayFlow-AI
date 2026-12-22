@@ -40,6 +40,39 @@ class RagSettings(BaseSettings):
         default=None, alias="EMBEDDING_DIMENSION", gt=0
     )
 
+    # LLM generation configuration (ALLaM-2-7B via Groq chat-completions)
+    groq_api_key: Optional[str] = Field(default=None, alias="GROQ_API_KEY")
+    llm_provider: str = Field(default="groq", alias="LLM_PROVIDER")
+    groq_model: str = Field(default="allam-2-7b", alias="GROQ_MODEL")
+    groq_base_url: str = Field(
+        default="https://api.groq.com/openai/v1", alias="GROQ_BASE_URL"
+    )
+    llm_timeout_seconds: float = Field(
+        default=30.0, alias="LLM_TIMEOUT_SECONDS", gt=0.0
+    )
+    llm_max_retries: int = Field(default=2, alias="LLM_MAX_RETRIES", ge=0)
+    llm_retry_base_delay: float = Field(
+        default=1.0, alias="LLM_RETRY_BASE_DELAY", ge=0.0
+    )
+    llm_max_output_tokens: int = Field(
+        default=512, alias="LLM_MAX_OUTPUT_TOKENS", ge=1, le=4096
+    )
+    llm_temperature: float = Field(
+        default=0.1, alias="LLM_TEMPERATURE", ge=0.0, le=2.0
+    )
+
+    # Retrieval and ALLaM context-window budget settings
+    rag_top_k: int = Field(default=5, alias="RAG_TOP_K", ge=1, le=20)
+    rag_min_similarity_score: float = Field(
+        default=0.35, alias="RAG_MIN_SIMILARITY_SCORE", ge=-1.0, le=1.0
+    )
+    rag_max_context_tokens: int = Field(
+        default=2400, alias="RAG_MAX_CONTEXT_TOKENS", ge=256, le=3500
+    )
+    rag_max_context_chars: int = Field(
+        default=6000, alias="RAG_MAX_CONTEXT_CHARS", ge=200
+    )
+
     @field_validator("embedding_dimension", mode="before")
     @classmethod
     def _parse_optional_embedding_dimension(cls, value: object) -> object:

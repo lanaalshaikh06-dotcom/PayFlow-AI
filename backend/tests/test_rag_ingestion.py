@@ -159,3 +159,30 @@ class TestRagIngestion(unittest.TestCase):
             self.assertTrue(c.metadata["contains_table"])
             self.assertIn("2,000 دولار", c.raw_text)
             self.assertIn("لا تُفرض رسوم على التحويلات الفاشلة.", c.raw_text)
+
+    def test_arabic_policy_ids_and_metadata_do_not_trigger_mixed_language(self) -> None:
+        arabic_with_ids = (
+            "# PayFlow Wallet – قاعدة المعرفة للسياسات (العربية)\n\n"
+            "# 2. [POL-FEES v1.0] سياسة الرسوم والحدود\n\n"
+            "## 2.2 [POL-FEES-2] رسوم المعاملات\n\n"
+            "التحويل الداخلي بين المحافظ: 0.50 دولار. شحن المحفظة والدفع للتجار مجانية.\n\n"
+            "## 2.3 [POL-FEES-3] أسعار الاشتراكات\n\n"
+            "تحدد الجهة التاجرة الخارجية أسعار الاشتراكات، وليس PayFlow Wallet.\n\n"
+            "## 7.1 [POL-SECURITY-1] قواعد حماية البيانات\n\n"
+            "لا يجوز طلب كلمات المرور أو CVV أو أرقام البطاقات عبر المحادثة.\n\n"
+            "## 8.1 [POL-TABLE-1] جدول الحدود\n\n"
+            "| القاعدة | الحد |\n"
+            "| --- | --- |\n"
+            "| POL-LIMIT-1 | 500 دولار |\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ar_file = Path(tmpdir) / "policies_ar.md"
+            ar_file.write_text(arabic_with_ids, encoding="utf-8")
+            chunks = ingest_markdown_file(ar_file)
+            self.assertEqual(len(chunks), 4)
+            for chunk in chunks:
+                self.assertEqual(
+                    chunk.metadata["language"],
+                    "ar",
+                    f"Expected 'ar' for {chunk.metadata['section_title']}, got {chunk.metadata['language']}",
+                )

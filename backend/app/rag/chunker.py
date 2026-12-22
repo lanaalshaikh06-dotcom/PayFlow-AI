@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Sequence
 
-from app.rag.cleaner import detect_language
+from app.rag.cleaner import detect_chunk_language
 from app.rag.loader import _contains_markdown_table, load_markdown_document
 from app.rag.models import DocumentChunk, MarkdownSection, ParsedMarkdownDocument
 
@@ -218,7 +218,7 @@ def chunk_section(
     for idx, body in enumerate(grouped_bodies):
         chunk_id = _build_stable_chunk_id(section, chunk_index=idx, raw_text=body)
         full_text = f"{context_prefix}\n\n{body}"
-        chunk_lang = detect_language(f"{section.section_title}\n{body}")
+        chunk_lang = detect_chunk_language(body, section.section_title)
         contains_table = _contains_markdown_table(body)
 
         chunks.append(
