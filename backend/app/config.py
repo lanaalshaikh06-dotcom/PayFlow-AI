@@ -73,6 +73,19 @@ class RagSettings(BaseSettings):
         default=6000, alias="RAG_MAX_CONTEXT_CHARS", ge=200
     )
 
+    # Comma-separated browser origins allowed to access the FastAPI backend
+    cors_allowed_origins: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
+        alias="CORS_ALLOWED_ORIGINS",
+    )
+
+    def get_cors_origins(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_allowed_origins.split(",")
+            if origin.strip()
+        ]
+
     @field_validator("embedding_dimension", mode="before")
     @classmethod
     def _parse_optional_embedding_dimension(cls, value: object) -> object:

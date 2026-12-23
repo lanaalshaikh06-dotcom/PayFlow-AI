@@ -19,10 +19,19 @@
   --color-navy-950: #0a1830;
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+  --shadow-subtle: 0 1px 2px 0 rgb(15 34 64 / 0.05);
+  --shadow-card: 0 1px 3px 0 rgb(15 34 64 / 0.06), 0 1px 2px -1px rgb(15 34 64 / 0.04);
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 html[lang='ar'] body {
   font-family: 'IBM Plex Sans Arabic', 'Inter Variable', system-ui, sans-serif;
+  line-height: 1.65;
 }
 
 body {
@@ -32,6 +41,10 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-teal-600);
   outline-offset: 2px;
+}
+
+.bidi-text {
+  unicode-bidi: plaintext;
 }
 
 @keyframes typing {
@@ -52,4 +65,20 @@ body {
 }
 .typing-dot:nth-child(3) {
   animation-delay: 0.3s;
+}
+
+/* Restrained scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 116 139 / 0.65);
 }

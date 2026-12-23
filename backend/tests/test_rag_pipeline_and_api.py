@@ -768,6 +768,20 @@ class TestRagFastApiEndpoints(unittest.TestCase):
         bad = self.client.post("/api/v1/rag/ask", json={"question": "   "})
         self.assertEqual(bad.status_code, 422)
 
+        # CORS preflight allows local Vite dev origin
+        preflight = self.client.options(
+            "/api/v1/rag/ask",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        self.assertEqual(preflight.status_code, 200)
+        self.assertEqual(
+            preflight.headers.get("access-control-allow-origin"),
+            "http://localhost:5173",
+        )
+
     def test_api_maps_provider_errors_safely(self) -> None:
         # Missing credentials -> 503
         no_key_pipe = PayFlowRagPipeline(

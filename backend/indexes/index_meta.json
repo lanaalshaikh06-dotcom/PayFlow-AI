@@ -1,0 +1,14 @@
+{
+  "index_type": "IndexFlatIP",
+  "embedding_provider": "gemini",
+  "model_id": "gemini-embedding-2",
+  "dimensions": 3072,
+  "indexed_chunk_count": 44,
+  "embedding_config": {
+    "format_mode": "gemini_embedding_2_prompt_v1",
+    "document_prefix_template": "title: {title} | text: {content}",
+    "query_prefix_template": "task: search result | query: {content}",
+    "query_task": "search result",
+    "uses_chunk_title": true
+  }
+}

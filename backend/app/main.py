@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_rag_settings
 
 from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingError
 from app.rag.llm import (
@@ -28,6 +31,15 @@ def create_app(pipeline: PayFlowRagPipeline | None = None) -> FastAPI:
         version="0.1.0",
         description="Bilingual customer-facing policy RAG service (Gemini Embedding 2 + FAISS + ALLaM-2-7B).",
     )
+    cors_origins = get_rag_settings().get_cors_origins()
+    if cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cors_origins,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=["Content-Type", "Accept"],
+        )
     app.state.rag_pipeline = pipeline
 
     def get_pipeline() -> PayFlowRagPipeline:
