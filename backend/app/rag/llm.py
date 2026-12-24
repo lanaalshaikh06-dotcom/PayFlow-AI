@@ -220,9 +220,14 @@ class GroqLLMProvider(BaseLLMProvider):
                     raise last_error from exc
 
                 status = response.status_code
-                if status in (401, 403):
+                if status == 401:
                     raise LLMAuthenticationError(
-                        f"Groq authentication failed ({status}). Check GROQ_API_KEY configuration."
+                        "Groq authentication failed (401). Check GROQ_API_KEY configuration."
+                    )
+                if status == 403:
+                    raise LLMAuthenticationError(
+                        "Groq refused access (403). This can be a network or region block "
+                        "as well as a key or model permission problem."
                     )
                 if status == 429:
                     retry_after = _parse_retry_after(response.headers.get("Retry-After"))

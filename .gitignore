@@ -43,3 +43,7 @@ backend/data/*.db
 # Temporary files
 *.tmp
 tmp/
+
+# PayFlow demo launcher runtime
+.payflow-runtime/
+logs/

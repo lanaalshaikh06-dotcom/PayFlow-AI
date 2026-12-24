@@ -6,7 +6,11 @@ from pathlib import Path
 from typing import Any, Literal, Sequence
 
 from app.rag.chunker import extract_policy_metadata
-from app.rag.embeddings import BaseEmbeddingProvider, EmbeddingError
+from app.rag.embeddings import (
+    BaseEmbeddingProvider,
+    EmbeddingConfigurationError,
+    EmbeddingError,
+)
 from app.rag.vector_store import FaissVectorStore, SearchResult
 
 RetrievalStatus = Literal[
@@ -272,6 +276,8 @@ class PolicyRetrievalService:
                 top_k=candidate_k,
                 knowledge_category=None,
             )
+        except EmbeddingConfigurationError:
+            raise
         except EmbeddingError as exc:
             raise RetrievalError(
                 f"Failed to embed retrieval query: {type(exc).__name__}"

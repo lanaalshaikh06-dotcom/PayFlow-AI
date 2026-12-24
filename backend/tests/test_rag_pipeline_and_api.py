@@ -712,6 +712,26 @@ class TestGroqAllamLLMProvider(unittest.TestCase):
         self.assertEqual(resp.provider, "groq")
         self.assertTrue(resp.text.strip())
 
+    @unittest.skipUnless(
+        os.getenv("RUN_LIVE_GEMINI_TESTS") == "1"
+        and os.getenv("RUN_LIVE_ALLAM_TESTS") == "1"
+        and bool((get_rag_settings().gemini_api_key or "").strip())
+        and bool((get_rag_settings().groq_api_key or "").strip()),
+        "Opt-in live E2E test skipped (set RUN_LIVE_GEMINI_TESTS=1 and RUN_LIVE_ALLAM_TESTS=1 with both API keys).",
+    )
+    def test_live_syrian_limit_question_end_to_end(self) -> None:
+        from app.rag.pipeline import build_default_rag_pipeline
+
+        pipeline = build_default_rag_pipeline(settings=get_rag_settings())
+        resp = pipeline.ask("قديش الحد الأقصى للتحويل الواحد؟")
+        self.assertEqual(resp.status, "answered", resp.to_dict())
+        self.assertEqual(resp.language, "ar")
+        self.assertIn("500", resp.answer)
+        self.assertTrue(
+            any(c.section_id == "POL-FEES-1" for c in resp.citations),
+            f"Expected POL-FEES-1 citation, got {resp.citations}",
+        )
+
 
 class TestRagFastApiEndpoints(unittest.TestCase):
     def setUp(self) -> None:

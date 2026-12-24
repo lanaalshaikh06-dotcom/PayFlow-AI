@@ -24,6 +24,7 @@ from app.rag.embeddings import (
 from app.rag.generator import (
     ABSTENTION_TOKEN,
     AnswerStatus,
+    AnswerValidationResult,
     AssembledEvidence,
     CustomerLanguage,
     GeneratedAnswer,
@@ -34,6 +35,7 @@ from app.rag.generator import (
     estimate_tokens,
     get_abstention_message,
     sanitize_untrusted_evidence,
+    validate_grounded_answer,
 )
 from app.rag.kb_loader import APPROVED_CUSTOMER_POLICY_FILENAMES, load_payflow_kb_chunks
 from app.rag.llm import (
@@ -94,6 +96,7 @@ __all__ = [
     "ALLAM_DEFAULT_MODEL_ID",
     "APPROVED_CUSTOMER_POLICY_FILENAMES",
     "AnswerStatus",
+    "AnswerValidationResult",
     "AssembledEvidence",
     "BaseEmbeddingProvider",
     "BaseLLMProvider",
@@ -166,4 +169,5 @@ __all__ = [
     "load_payflow_kb_chunks",
     "partition_chunks_by_category",
     "sanitize_untrusted_evidence",
+    "validate_grounded_answer",
 ]
