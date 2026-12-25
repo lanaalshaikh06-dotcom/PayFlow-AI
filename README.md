@@ -1,208 +1,290 @@
-\# PayFlow AI – Intelligent Customer Operations Agent
+# PayFlow AI – Intelligent Customer Operations Agent
 
+> **PayFlow AI** is a bilingual AI-powered customer operations platform designed for digital banking and FinTech environments. It combines Retrieval-Augmented Generation (RAG), multilingual semantic search, persistent vector indexing, and structured backend services to provide policy-grounded customer support.
 
+Unlike conventional chatbots that rely solely on language model responses, PayFlow AI retrieves relevant business policies, validates supporting citations, and abstains when sufficient evidence is unavailable.
 
-\*\*Project Type:\*\* AI Graduation Project
+---
 
+## 🚀 Key Innovation: Grounded AI vs. Generic Chatbots
 
+Traditional chatbots often generate responses based on their pretrained knowledge, which can lead to outdated or unsupported answers.
 
-\*\*Status:\*\* Early Development
+**PayFlow AI follows an evidence-based approach.**
 
+- Retrieves relevant information from a bilingual Arabic/English policy knowledge base.
+- Uses semantic similarity rather than relying exclusively on keyword matching.
+- Generates responses grounded in retrieved policy evidence.
+- Validates citations before accepting an answer.
+- Abstains when the retrieved evidence is insufficient.
+- Separates operational business data from the vector knowledge index.
 
+The goal is to make AI-assisted customer operations more explainable, traceable, and reliable.
 
-\## Overview
+---
 
+## ✨ Core System Capabilities
 
+### 🧠 Bilingual Retrieval-Augmented Generation (RAG)
 
-PayFlow AI is a bilingual intelligent customer operations platform designed for digital banking and FinTech services.
+- **Knowledge Processing:** Loads, cleans, normalizes, and splits policy documents into manageable text chunks.
+- **Multilingual Embeddings:** Uses Google's Gemini Embedding 2 to represent Arabic and English text as semantic vectors.
+- **Semantic Retrieval:** Searches persistent FAISS indexes to retrieve policy passages relevant to user questions.
+- **Grounded Responses:** Supplies retrieved evidence to the language model rather than relying on unsupported model knowledge.
+- **Citation Validation:** Checks generated references against the actual retrieved evidence.
+- **Safe Abstention:** Rejects unsupported answers when valid evidence is unavailable.
 
+### 🔎 Persistent Vector Search
 
+- Uses FAISS with `IndexFlatIP` for exact inner-product similarity search.
+- Applies L2 normalization to vectors so inner-product ranking corresponds to cosine similarity.
+- Maintains persistent index files separately from the application's relational database.
+- Tracks chunk identifiers and index metadata.
+- Supports incremental synchronization and safe index rebuilding.
 
-The project aims to combine Large Language Models (LLMs), Retrieval-Augmented Generation (RAG), and AI Agents to improve customer support, analyze complaints, and track electronic financial transactions.
+### 🛡️ Reliability & Security
 
+- Sanitizes untrusted user input and retrieved evidence.
+- Rejects fabricated or invalid citation references.
+- Uses fail-closed behavior when evidence validation fails.
+- Separates development/demo behavior from production provider configuration.
+- Redacts sensitive credentials from provider diagnostics.
+- Restricts customer-facing retrieval to approved policy sources.
 
+### 🖥️ Customer & Operations Interface
 
-PayFlow Wallet is a fictional company created for this educational project. All customer information, transactions, and policies are simulated.
+- **Customer Support:** Bilingual customer question-and-answer interface connected to the RAG API.
+- **Operations Overview:** Displays backend health and system readiness.
+- **Planned Modules:** Transactions, Complaints, and Agent Activity are identified as future integration areas and are not represented as completed backend capabilities.
 
+---
 
+## 🛠️ Technical Deep Dive (The "Engine Room")
 
-\## Main Features
+### 1. Multilingual Vectorization & Semantic Representation
 
+PayFlow AI uses **Gemini Embedding 2 (`gemini-embedding-2`)** to transform policy documents and customer questions into high-dimensional numerical vectors.
 
+The current index uses **3,072-dimensional embeddings**.
 
-1\. Intelligent FAQ Agent: Answers customer questions using company policies and supporting references.
+This enables semantic retrieval across different formulations and languages. For example, a Syrian Arabic question can retrieve a relevant policy passage written in Modern Standard Arabic or English, provided the semantic representation is sufficiently close.
 
-2\. Complaint Intelligence: Classifies complaints and discovers recurring problems.
+The embedding layer is abstracted behind provider interfaces:
 
-3\. Transaction Tracking Agent: Retrieves and explains transaction information using APIs and database records.
+- `GeminiEmbeddingProvider`: Generates real embeddings through Google's GenAI SDK.
+- `MockEmbeddingProvider`: Provides an offline testing implementation without depending on live API access.
 
-4\. Agent Orchestration: Coordinates AI capabilities and routes customer requests to appropriate tools.
+### 2. Persistent Vector Indexing with FAISS
 
+PayFlow AI uses **FAISS (`IndexFlatIP`)** as its vector similarity search engine.
 
+With L2-normalized embeddings, inner-product similarity is equivalent to cosine similarity.
 
-\## Technology Stack
+The current persistent index contains **44 policy chunks** and is stored separately from the application database.
 
+The index uses four supporting files:
 
+| File | Responsibility |
+|---|---|
+| `index.faiss` | Stores the vector index. |
+| `chunks.jsonl` | Stores text chunks and associated metadata. |
+| `id_mapping.json` | Maps vector identifiers to chunk identifiers. |
+| `index_meta.json` | Stores index configuration and metadata. |
 
-\*\*Current Frontend:\*\*
+The ingestion consistency check confirmed that the current index has no pending new or stale chunks.
 
-\- React
+### 3. Grounded Generation & Provider Abstraction
 
-\- TypeScript
+PayFlow AI separates language-model integration from the retrieval pipeline through an abstract `BaseLLMProvider` interface.
 
-\- Vite
+Current implementations include:
 
-\- Tailwind CSS
+- **GroqLLMProvider:** Intended to connect to Groq-hosted ALLaM-2-7B (`allam-2-7b`) for production-oriented Arabic/English response generation.
+- **MockLLMProvider:** Used for deterministic or extractive demo and testing workflows.
 
-\- React Router
+This abstraction allows another compatible generation provider to be integrated through a separate adapter without redesigning the retrieval components.
 
-\- i18next
+**Provider Status:** The live Groq API currently encounters an external HTTP 403 Cloudflare restriction. Successful live ALLaM generation has not yet been verified. Mock-based demonstrations must not be interpreted as proof of live ALLaM inference.
 
+### 4. Evidence Validation & Safe Abstention
 
+A generated response is not automatically accepted.
 
-\*\*Planned Backend and AI:\*\*
+The system validates citation references against the evidence retrieved for that request.
 
-\- Python
+Its safety behavior includes:
 
-\- FastAPI
+- Expanding grouped citation references.
+- Rejecting fabricated citation identifiers.
+- Rejecting answers without valid supporting citations.
+- Sanitizing untrusted evidence markers.
+- Returning `insufficient_evidence` when the required support is unavailable.
 
-\- LLMs
+This creates a distinction between generating plausible language and producing an answer supported by the application's knowledge base.
 
-\- RAG
+### 5. Relational Data vs. Vector Knowledge Storage
 
-\- Embeddings
+PayFlow AI uses two separate storage mechanisms for different responsibilities:
 
-\- Vector Database
+| Storage | Technology | Purpose |
+|---|---|---|
+| Operational Database | SQLite + SQLAlchemy | Customers, employees, merchants, transactions, transaction events, complaints, and complaint activities. |
+| Semantic Knowledge Index | FAISS | Policy embeddings, searchable chunks, and vector metadata. |
 
-\- AI Agents
+The operational database contains synthetic development data rather than real customer banking records.
 
-\- PostgreSQL
+Its verified dataset includes:
 
+- 25 customers.
+- 6 employees.
+- 7 merchants.
+- 200 transactions.
+- 1,041 transaction events.
+- 90 complaints.
+- 465 complaint activities.
 
+A SQL dump is maintained at `backend/data/payflow_dump.sql`.
 
-The Backend and AI integrations are planned development stages and are not yet completed.
+The database seeders are designed to be **idempotent**, meaning repeated execution does not blindly duplicate existing records.
 
+### 6. Backend API Architecture
 
+The backend is built with **FastAPI**, using Python, SQLAlchemy, and Pydantic.
 
-\## Language Support
+Current integrated endpoints include:
 
+| Endpoint | Method | Responsibility |
+|---|---|---|
+| `/health` | GET | Reports backend and RAG readiness. |
+| `/api/v1/rag/ask` | POST | Processes customer questions through the RAG pipeline. |
 
+FastAPI provides request validation, structured response handling, HTTP error management, and automatically generated OpenAPI documentation.
 
-The intended application will support Arabic (RTL) and English (LTR), including multilingual document retrieval and cross-language complaint analysis.
+The application has separate production and demo entry points:
 
+- `backend/app/main.py`: Production-oriented application configuration.
+- `backend/app/demo.py`: Explicit mock-based demo application.
 
+### 7. Frontend Architecture
 
-\## Current Development Progress
+The user interface is built with:
 
+- **React 19:** Component-based user interface.
+- **TypeScript:** Static typing and safer API data contracts.
+- **Vite:** Development server and production build tooling.
 
+The frontend communicates with the backend through a centralized `PayFlowApiClient`.
 
-\- Business specification prepared.
+This separation allows backend implementation details, such as embedding or generation provider changes, to evolve without requiring frontend changes as long as API contracts remain compatible.
 
-\- Frontend development environment configured.
+---
 
-\- Initial TypeScript domain models created.
+## 📊 Engineering Verification & Test Results
 
-\- Synthetic customer, transaction, merchant, and complaint data prepared.
+The current Windows acceptance verification reported:
 
-\- Preliminary transaction and complaint services implemented.
+| Validation | Result |
+|---|---|
+| Backend automated tests | 70 passed, 2 skipped |
+| Frontend tests | 7 passed |
+| TypeScript type checking | Passed |
+| Frontend production build | Passed |
+| RAG mock smoke tests | Passed |
+| FAISS ingestion consistency | 44 chunks, 0 pending |
+| SQLite integrity check | Passed |
+| Foreign-key integrity check | No violations |
 
-\- Initial rule-based assistant logic created.
+Two backend tests were skipped because they require explicit live-provider test configuration.
 
+These results demonstrate local functional and integration verification. They do not establish production-scale performance or live ALLaM generation quality.
 
+---
 
-The frontend is still under development.
+## 💻 Technology Stack
 
+| Domain | Technology |
+|---|---|
+| **Language** | Python |
+| **Backend Framework** | FastAPI |
+| **Frontend Framework** | React 19 |
+| **Frontend Language** | TypeScript |
+| **Development & Build Tool** | Vite |
+| **Data Validation** | Pydantic |
+| **ORM** | SQLAlchemy |
+| **Operational Database** | SQLite |
+| **Embedding Model** | Gemini Embedding 2 |
+| **Vector Search** | FAISS (`IndexFlatIP`) |
+| **Generation Provider** | Groq API – ALLaM-2-7B target |
+| **Testing** | unittest, Vitest |
+| **API Documentation** | OpenAPI / Swagger UI |
 
+---
 
-\## Planned Development Roadmap
+## 🗺️ Current Implementation Status
 
+| Capability | Status |
+|---|---|
+| Bilingual Policy RAG | Implemented |
+| Gemini Embedding Integration | Implemented and locally verified |
+| Persistent FAISS Index | Implemented and verified |
+| Citation Validation | Implemented and tested |
+| Safe Abstention | Implemented and tested |
+| Mock Demo Mode | Implemented |
+| Live ALLaM Generation | Pending external provider verification |
+| Transaction Tracking API | Planned |
+| Complaint Intelligence API | Planned |
+| Application-level Agent Orchestrator | Planned |
 
+---
 
-1\. Complete the bilingual frontend.
+## 🔧 Getting Started
 
-2\. Implement the Intelligent FAQ Agent and RAG pipeline.
+### 1. Clone the Repository
 
-3\. Develop Complaint Intelligence.
+```bash
+git clone <YOUR_PAYFLOW_AI_GITHUB_URL>
+cd PayFlow-AI
+```
 
-4\. Implement Transaction Tracking.
+### 2. Configure the Backend
 
-5\. Integrate AI Agents and backend services.
+Create and activate a Python virtual environment, then install the backend dependencies:
 
-6\. Build employee operations workflows.
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/Activate.ps1
 
-7\. Test and evaluate the complete system.
+pip install -r backend/requirements.txt
+```
 
+Configure the required environment variables in `backend/.env` using `backend/.env.example` as a reference.
 
+Never commit `.env` or expose API credentials.
 
-\## Project Structure
+### 3. Run the Demo
 
+From the repository root:
 
+```powershell
+.\scripts\Start-PayFlow-Demo.ps1
+```
 
-\- `docs/`: Project documentation.
+To stop the demo:
 
-\- `frontend/`: React application.
+```powershell
+.\scripts\Stop-PayFlow-Demo.ps1
+```
 
-\- `frontend/src/mock/`: Synthetic demo data.
+The demo uses an explicit mock generation provider. It should not be confused with live ALLaM inference.
 
-\- `frontend/src/services/`: Application logic.
+---
 
-\- `frontend/src/types/`: TypeScript data models.
+## 🎯 Project Vision
 
-\- `frontend/src/utils/`: Utility functions.
+PayFlow AI aims to evolve from a bilingual policy-grounded support system into an intelligent customer operations platform integrating transaction tracking, complaint intelligence, and tool-using AI orchestration.
 
+The engineering direction emphasizes evidence-based answers, secure business-data access, modular provider integration, and testable system behavior.
 
+---
 
-\## Running the Frontend
-
-
-
-Requirements: Node.js LTS and npm.
-
-
-
-From the project directory:
-
-
-
-`cd frontend`
-
-
-
-`npm install`
-
-
-
-`npm run dev`
-
-
-
-To build:
-
-
-
-`npm run build`
-
-
-
-\## Scope and Safety
-
-
-
-This is an educational prototype using synthetic data.
-
-
-
-It does not connect to real bank accounts, process real financial transactions, or execute real financial operations.
-
-
-
-Financial decisions requiring authorization remain subject to human review.
-
-
-
-\*\*Project:\*\* PayFlow AI
-
-
-
-\*\*Description:\*\* Intelligent Customer Operations Agent using LLMs, RAG, and AI Agents.
-
+**PayFlow AI – Building Trustworthy AI for Intelligent Customer Operations.**
