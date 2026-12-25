@@ -242,7 +242,7 @@ These results demonstrate local functional and integration verification. They do
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_PAYFLOW_AI_GITHUB_URL>
+git clone https://github.com/lanaalshaikh06-dotcom/PayFlow-AI.git
 cd PayFlow-AI
 ```
 
